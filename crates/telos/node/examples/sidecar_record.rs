@@ -1,8 +1,10 @@
 use alloy_primitives::B256;
 use reth_db::{mdbx::DatabaseArguments, DatabaseEnv, DatabaseEnvKind};
-use reth_node_telos::execution::TelosBlockExecutionSchedule;
-use reth_node_telos::sidecar::{
-    DatabaseTelosSidecarStore, TelosChainIdentity, TelosSidecarState, TelosSidecarStore,
+use reth_node_telos::{
+    execution::TelosBlockExecutionSchedule,
+    sidecar::{
+        DatabaseTelosSidecarStore, TelosChainIdentity, TelosSidecarState, TelosSidecarStore,
+    },
 };
 use serde_json::json;
 use std::{path::PathBuf, str::FromStr, sync::Arc};

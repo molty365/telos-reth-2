@@ -361,8 +361,8 @@ fn validate_before(
     if observation.target_indexed_number != Some(command.unwind_target_number) {
         eyre::bail!("unwind target hash is not indexed at the exact target number");
     }
-    if observation.finalized_coverage
-        != Some(NumberHash {
+    if observation.finalized_coverage !=
+        Some(NumberHash {
             number: command.expected_finalized_number,
             hash: command.expected_finalized_hash,
         })
@@ -373,16 +373,16 @@ fn validate_before(
         .target
         .as_ref()
         .ok_or_else(|| eyre::eyre!("accepted sidecar at the unwind target is missing"))?;
-    if target.number != command.unwind_target_number
-        || target.hash != command.unwind_target_hash
-        || target.state != "accepted"
-        || target.canonical_indexed_number != Some(command.unwind_target_number)
+    if target.number != command.unwind_target_number ||
+        target.hash != command.unwind_target_hash ||
+        target.state != "accepted" ||
+        target.canonical_indexed_number != Some(command.unwind_target_number)
     {
         eyre::bail!("unwind target is not the exact accepted canonical sidecar");
     }
-    if observation.table_counts.primary != observation.table_counts.number_hash
-        || observation.table_counts.primary != observation.table_counts.parent_hash
-        || observation.table_counts.finalized_coverage != 1
+    if observation.table_counts.primary != observation.table_counts.number_hash ||
+        observation.table_counts.primary != observation.table_counts.parent_hash ||
+        observation.table_counts.finalized_coverage != 1
     {
         eyre::bail!("sidecar primary/index table counts are inconsistent before rewind");
     }
@@ -401,18 +401,18 @@ fn validate_before(
         .ok_or_else(|| eyre::eyre!("unwind target number overflows"))?;
     let mut expected_parent = command.unwind_target_hash;
     for record in &observation.tail_records {
-        if record.number != expected_number
-            || record.parent_hash != expected_parent
-            || record.state != "accepted"
-            || record.canonical_indexed_number.is_some()
+        if record.number != expected_number ||
+            record.parent_hash != expected_parent ||
+            record.state != "accepted" ||
+            record.canonical_indexed_number.is_some()
         {
             eyre::bail!(
                 "sidecar tail is not a complete accepted noncanonical-index-free chain at block {}",
                 record.number
             );
         }
-        if record.number == command.expected_finalized_number
-            && record.hash != command.expected_finalized_hash
+        if record.number == command.expected_finalized_number &&
+            record.hash != command.expected_finalized_hash
         {
             eyre::bail!("sidecar at the expected finalized height has the wrong hash");
         }
@@ -423,8 +423,8 @@ fn validate_before(
     }
     let last =
         observation.tail_records.last().ok_or_else(|| eyre::eyre!("sidecar tail is empty"))?;
-    if last.number != command.expected_last_sidecar_number
-        || last.hash != command.expected_last_sidecar_hash
+    if last.number != command.expected_last_sidecar_number ||
+        last.hash != command.expected_last_sidecar_hash
     {
         eyre::bail!("last sidecar does not match the exact expected tail boundary");
     }
@@ -471,14 +471,14 @@ fn validate_after(
     before: &DatabaseObservation,
     after: &DatabaseObservation,
 ) -> eyre::Result<()> {
-    if after.finish_stage_block != command.unwind_target_number
-        || after.target_indexed_number != Some(command.unwind_target_number)
-        || after.target != before.target
+    if after.finish_stage_block != command.unwind_target_number ||
+        after.target_indexed_number != Some(command.unwind_target_number) ||
+        after.target != before.target
     {
         eyre::bail!("canonical target or accepted target sidecar changed during sidecar rewind");
     }
-    if after.finalized_coverage
-        != Some(NumberHash {
+    if after.finalized_coverage !=
+        Some(NumberHash {
             number: command.unwind_target_number,
             hash: command.unwind_target_hash,
         })
@@ -490,30 +490,26 @@ fn validate_after(
     }
     let removed = usize::try_from(command.expected_tail_records)
         .map_err(|_| eyre::eyre!("expected tail record count exceeds usize"))?;
-    if after.table_counts.primary
-        != before
+    if after.table_counts.primary !=
+        before
             .table_counts
             .primary
             .checked_sub(removed)
-            .ok_or_else(|| eyre::eyre!("sidecar primary table count underflow"))?
-        || after.table_counts.number_hash
-            != before
-                .table_counts
-                .number_hash
-                .checked_sub(removed)
-                .ok_or_else(|| eyre::eyre!("sidecar number/hash index table count underflow"))?
-        || after.table_counts.parent_hash
-            != before
-                .table_counts
-                .parent_hash
-                .checked_sub(removed)
-                .ok_or_else(|| eyre::eyre!("sidecar parent/hash index table count underflow"))?
-        || after.table_counts.finalized_coverage != 1
+            .ok_or_else(|| eyre::eyre!("sidecar primary table count underflow"))? ||
+        after.table_counts.number_hash !=
+            before.table_counts.number_hash.checked_sub(removed).ok_or_else(|| {
+                eyre::eyre!("sidecar number/hash index table count underflow")
+            })? ||
+        after.table_counts.parent_hash !=
+            before.table_counts.parent_hash.checked_sub(removed).ok_or_else(|| {
+                eyre::eyre!("sidecar parent/hash index table count underflow")
+            })? ||
+        after.table_counts.finalized_coverage != 1
     {
         eyre::bail!("sidecar table counts did not change by the exact expected tail size");
     }
-    if after.table_counts.primary != after.table_counts.number_hash
-        || after.table_counts.primary != after.table_counts.parent_hash
+    if after.table_counts.primary != after.table_counts.number_hash ||
+        after.table_counts.primary != after.table_counts.parent_hash
     {
         eyre::bail!("sidecar primary/index table counts are inconsistent after rewind");
     }

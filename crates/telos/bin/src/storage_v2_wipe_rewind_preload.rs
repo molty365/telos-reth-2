@@ -556,11 +556,11 @@ fn commit_preload(
     let finish = transaction
         .get::<tables::StageCheckpoints>(StageId::Finish.to_string())?
         .ok_or_else(|| eyre::eyre!("database has no Finish stage checkpoint"))?;
-    if finish.block_number != command.expected_head_number
-        || transaction.get::<tables::HeaderNumbers>(command.expected_head_hash)?
-            != Some(command.expected_head_number)
-        || transaction.get::<tables::HeaderNumbers>(command.unwind_target_hash)?
-            != Some(command.unwind_target_number)
+    if finish.block_number != command.expected_head_number ||
+        transaction.get::<tables::HeaderNumbers>(command.expected_head_hash)? !=
+            Some(command.expected_head_number) ||
+        transaction.get::<tables::HeaderNumbers>(command.unwind_target_hash)? !=
+            Some(command.unwind_target_number)
     {
         eyre::bail!("database head or unwind target changed before commit");
     }
@@ -601,12 +601,12 @@ fn is_storage_wipe_candidate(
     account: &TelosAccountTableRow,
     storage: &[&TelosAccountStateTableRow],
 ) -> bool {
-    !account.removed
-        && account.balance == U256::ZERO
-        && account.nonce == 0
-        && account.code.is_empty()
-        && !storage.is_empty()
-        && storage.iter().all(|row| row.removed)
+    !account.removed &&
+        account.balance == U256::ZERO &&
+        account.nonce == 0 &&
+        account.code.is_empty() &&
+        !storage.is_empty() &&
+        storage.iter().all(|row| row.removed)
 }
 
 fn preflight_database_directory(path: &Path) -> eyre::Result<()> {

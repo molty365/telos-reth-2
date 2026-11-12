@@ -28,8 +28,10 @@ use reth_primitives_traits::{Recovered, SealedBlock, SealedHeader, SignedTransac
 use reth_storage_errors::any::AnyError;
 use reth_telos_rpc_engine_api::{
     compare::{finalize_authenticated_storage_wipe_reverts, reconcile_state_diffs},
-    convert_receipts, payload::TelosExecutionData,
-    structs::TelosExecutionMetadataV4, validate_extra_fields_for_payload,
+    convert_receipts,
+    payload::TelosExecutionData,
+    structs::TelosExecutionMetadataV4,
+    validate_extra_fields_for_payload,
 };
 use revm::{database::State, Database};
 use std::{borrow::Cow, convert::Infallible, sync::Arc};

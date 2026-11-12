@@ -100,8 +100,8 @@ fn write_telos_build_info(mut writer: impl Write) -> eyre::Result<()> {
 fn is_broken_pipe(error: &eyre::Report) -> bool {
     error
         .downcast_ref::<std::io::Error>()
-        .is_some_and(|error| error.kind() == std::io::ErrorKind::BrokenPipe)
-        || error
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::BrokenPipe) ||
+        error
             .downcast_ref::<serde_json::Error>()
             .and_then(serde_json::Error::io_error_kind)
             .is_some_and(|kind| kind == std::io::ErrorKind::BrokenPipe)
@@ -182,8 +182,8 @@ fn main() {
     // Keep the build-info contract machine-readable even when the global log default writes to
     // stdout. All other commands initialize tracing through `CliApp::run_with_components`.
     if matches!(&cli.command, Commands::Ext(TelosCommands::BuildInfo)) {
-        if let Err(error) = write_telos_build_info(std::io::stdout().lock())
-            && !is_broken_pipe(&error)
+        if let Err(error) = write_telos_build_info(std::io::stdout().lock()) &&
+            !is_broken_pipe(&error)
         {
             eprintln!("Error: {error:?}");
             std::process::exit(1);
@@ -196,11 +196,11 @@ fn main() {
     if matches!(
         &cli.command,
         Commands::Ext(
-            TelosCommands::SidecarSchedule(_)
-                | TelosCommands::SidecarRecoverDispatched(_)
-                | TelosCommands::SidecarUnwind(_)
-                | TelosCommands::SidecarWipeAudit(_)
-                | TelosCommands::StorageV2WipeRewindPreload(_)
+            TelosCommands::SidecarSchedule(_) |
+                TelosCommands::SidecarRecoverDispatched(_) |
+                TelosCommands::SidecarUnwind(_) |
+                TelosCommands::SidecarWipeAudit(_) |
+                TelosCommands::StorageV2WipeRewindPreload(_)
         )
     ) {
         let result =
@@ -210,8 +210,8 @@ fn main() {
                 };
                 command.execute(runner)
             });
-        if let Err(error) = result
-            && !is_broken_pipe(&error)
+        if let Err(error) = result &&
+            !is_broken_pipe(&error)
         {
             eprintln!("Error: {error:?}");
             std::process::exit(1);

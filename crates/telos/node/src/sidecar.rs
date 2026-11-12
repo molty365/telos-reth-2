@@ -613,8 +613,8 @@ fn validate_sidecar_continuity_with_visibility(
             .last()
             .map_or(execution.starting_revision, |change| change.value);
         (gas_price, revision)
-    } else if child.envelope.parent_hash == anchor.parent_block_hash
-        && child.envelope.block_number == anchor.parent_block_number + 1
+    } else if child.envelope.parent_hash == anchor.parent_block_hash &&
+        child.envelope.block_number == anchor.parent_block_number + 1
     {
         (anchor.starting_gas_price, anchor.starting_revision)
     } else {
@@ -788,8 +788,8 @@ impl TelosSidecarStore for InMemoryTelosSidecarStore {
 
             let old_number = existing.sidecar.envelope.block_number;
             let old_parent = existing.sidecar.envelope.parent_hash;
-            if old_number != block_number
-                && state
+            if old_number != block_number &&
+                state
                     .by_number
                     .get(&block_number)
                     .is_some_and(|hashes| hashes.contains(&block_hash))
@@ -800,8 +800,8 @@ impl TelosSidecarStore for InMemoryTelosSidecarStore {
                     indexed_hash: Some(block_hash),
                 });
             }
-            if old_parent != parent_hash
-                && state
+            if old_parent != parent_hash &&
+                state
                     .by_parent
                     .get(&parent_hash)
                     .is_some_and(|hashes| hashes.contains(&block_hash))
@@ -1047,8 +1047,8 @@ impl TelosSidecarStore for InMemoryTelosSidecarStore {
                     .get(hash)
                     .cloned()
                     .ok_or(TelosSidecarError::MissingPrimary { block_number, block_hash: *hash })?;
-                if record.sidecar.envelope.block_number != block_number
-                    || record.sidecar.envelope.block_hash != *hash
+                if record.sidecar.envelope.block_number != block_number ||
+                    record.sidecar.envelope.block_hash != *hash
                 {
                     return Err(TelosSidecarError::CorruptIndex {
                         block_number,
@@ -2122,8 +2122,8 @@ fn compare_existing_for_pending(
     existing: &TelosStoredSidecar,
     incoming: &TelosExecutionSidecar,
 ) -> Result<TelosSidecarPutOutcome, TelosSidecarError> {
-    if existing.sidecar.digest == incoming.digest
-        && existing.sidecar.canonical_bytes == incoming.canonical_bytes
+    if existing.sidecar.digest == incoming.digest &&
+        existing.sidecar.canonical_bytes == incoming.canonical_bytes
     {
         return Ok(match existing.state {
             TelosSidecarState::Pending => TelosSidecarPutOutcome::AlreadyPending,
@@ -2180,8 +2180,8 @@ const fn ensure_candidate_above_finalized_coverage(
     sidecar: &TelosExecutionSidecar,
     finalized: Option<TelosFinalizedCoverage>,
 ) -> Result<(), TelosSidecarError> {
-    if let Some(finalized) = finalized
-        && sidecar.envelope.block_number <= finalized.block_number
+    if let Some(finalized) = finalized &&
+        sidecar.envelope.block_number <= finalized.block_number
     {
         return Err(TelosSidecarError::CandidateBelowFinalizedCoverage {
             block_number: sidecar.envelope.block_number,
@@ -2198,8 +2198,8 @@ fn ensure_candidate_extends_coverage(
     coverage: TelosFinalizedCoverage,
 ) -> Result<(), TelosSidecarError> {
     ensure_candidate_above_finalized_coverage(sidecar, Some(coverage))?;
-    if coverage.block_number.checked_add(1) == Some(sidecar.envelope.block_number)
-        && sidecar.envelope.parent_hash != coverage.block_hash
+    if coverage.block_number.checked_add(1) == Some(sidecar.envelope.block_number) &&
+        sidecar.envelope.parent_hash != coverage.block_hash
     {
         return Err(TelosSidecarError::CandidateCoverageParentMismatch {
             block_number: sidecar.envelope.block_number,
@@ -2230,8 +2230,8 @@ fn validate_sidecar_against_parent(
             });
         }
         terminal_execution_context(parent)?
-    } else if child.envelope.parent_hash == anchor.parent_block_hash
-        && child.envelope.block_number == anchor.parent_block_number + 1
+    } else if child.envelope.parent_hash == anchor.parent_block_hash &&
+        child.envelope.block_number == anchor.parent_block_number + 1
     {
         (anchor.starting_gas_price, anchor.starting_revision)
     } else {
@@ -2277,8 +2277,8 @@ fn write_dispatched_in_memory(
         validate_in_memory_index(state, block_hash, existing)?;
         let old_number = existing.sidecar.envelope.block_number;
         let old_parent = existing.sidecar.envelope.parent_hash;
-        if old_number != block_number
-            && state.by_number.get(&block_number).is_some_and(|hashes| hashes.contains(&block_hash))
+        if old_number != block_number &&
+            state.by_number.get(&block_number).is_some_and(|hashes| hashes.contains(&block_hash))
         {
             return Err(TelosSidecarError::CorruptIndex {
                 block_number,
@@ -2286,8 +2286,8 @@ fn write_dispatched_in_memory(
                 indexed_hash: Some(block_hash),
             });
         }
-        if old_parent != parent_hash
-            && state.by_parent.get(&parent_hash).is_some_and(|hashes| hashes.contains(&block_hash))
+        if old_parent != parent_hash &&
+            state.by_parent.get(&parent_hash).is_some_and(|hashes| hashes.contains(&block_hash))
         {
             return Err(TelosSidecarError::CorruptParentIndex {
                 parent_hash,
@@ -2819,8 +2819,8 @@ fn validate_coverage_marker(
             anchor_number: anchor.parent_block_number,
         });
     }
-    if marker.block_number == anchor.parent_block_number
-        && marker.block_hash != anchor.parent_block_hash
+    if marker.block_number == anchor.parent_block_number &&
+        marker.block_hash != anchor.parent_block_hash
     {
         return Err(TelosSidecarError::FinalizedCoverageAnchorMismatch {
             marker_hash: marker.block_hash,
@@ -3796,8 +3796,8 @@ fn get_records_by_number_from_transaction<TX: DbTx>(
             .map_err(database_error)?
             .ok_or(TelosSidecarError::MissingPrimary { block_number, block_hash })?;
         let record = TelosStoredSidecar::decode_record(&record, chain)?;
-        if record.sidecar.envelope.block_number != block_number
-            || record.sidecar.envelope.block_hash != block_hash
+        if record.sidecar.envelope.block_number != block_number ||
+            record.sidecar.envelope.block_hash != block_hash
         {
             return Err(TelosSidecarError::CorruptIndex {
                 block_number,
@@ -4615,8 +4615,8 @@ mod tests {
 
             assert_eq!(removal.join().unwrap().unwrap(), TelosSidecarRemoveOutcome::RemovedPending);
             match ingress.join().unwrap() {
-                Ok(TelosSidecarDispatchOutcome::Dispatched)
-                | Err(TelosSidecarError::MissingParentSidecar { .. }) => {}
+                Ok(TelosSidecarDispatchOutcome::Dispatched) |
+                Err(TelosSidecarError::MissingParentSidecar { .. }) => {}
                 outcome => panic!("unexpected atomic ingress race outcome: {outcome:?}"),
             }
             assert_eq!(store.get_record_by_hash(parent_hash).unwrap(), None);
@@ -4971,8 +4971,8 @@ mod tests {
 
         assert_eq!(removal.join().unwrap().unwrap(), TelosSidecarRemoveOutcome::RemovedPending);
         match ingress.join().unwrap() {
-            Ok(TelosSidecarDispatchOutcome::Dispatched)
-            | Err(TelosSidecarError::MissingParentSidecar { .. }) => {}
+            Ok(TelosSidecarDispatchOutcome::Dispatched) |
+            Err(TelosSidecarError::MissingParentSidecar { .. }) => {}
             outcome => panic!("unexpected MDBX ingress race outcome: {outcome:?}"),
         }
         drop(store);

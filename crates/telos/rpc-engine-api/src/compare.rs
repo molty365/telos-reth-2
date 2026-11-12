@@ -652,8 +652,7 @@ mod tests {
         let fields = fields(vec![account], vec![storage]);
 
         reconcile_state_diffs(&mut state, &fields).unwrap();
-        let preserved =
-            finalize_authenticated_storage_wipe_reverts(&mut state, &fields).unwrap();
+        let preserved = finalize_authenticated_storage_wipe_reverts(&mut state, &fields).unwrap();
 
         assert_eq!(preserved, 1);
         assert!(state.transition_state.as_ref().unwrap().transitions.is_empty());
@@ -682,12 +681,7 @@ mod tests {
 
         assert_eq!(
             err,
-            ReconciliationError::StorageWipeRevertMismatch {
-                address,
-                key,
-                expected,
-                actual,
-            }
+            ReconciliationError::StorageWipeRevertMismatch { address, key, expected, actual }
         );
     }
 

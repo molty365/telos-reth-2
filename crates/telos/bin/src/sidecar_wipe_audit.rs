@@ -78,8 +78,8 @@ impl TelosSidecarWipeAuditCommand {
         }
 
         let requested_exclusive = self.database_access.is_exclusive();
-        if let Some(configured_exclusive) = self.env.db.exclusive
-            && configured_exclusive != requested_exclusive
+        if let Some(configured_exclusive) = self.env.db.exclusive &&
+            configured_exclusive != requested_exclusive
         {
             eyre::bail!(
                 "--db.exclusive={configured_exclusive} conflicts with --database-access {}",
@@ -280,12 +280,12 @@ fn is_storage_wipe_candidate(
     account: &TelosAccountTableRow,
     storage: &[&TelosAccountStateTableRow],
 ) -> bool {
-    !account.removed
-        && account.balance == U256::ZERO
-        && account.nonce == 0
-        && account.code.is_empty()
-        && !storage.is_empty()
-        && storage.iter().all(|row| row.removed)
+    !account.removed &&
+        account.balance == U256::ZERO &&
+        account.nonce == 0 &&
+        account.code.is_empty() &&
+        !storage.is_empty() &&
+        storage.iter().all(|row| row.removed)
 }
 
 fn preflight_storage_directory(label: &str, path: &Path) -> eyre::Result<()> {

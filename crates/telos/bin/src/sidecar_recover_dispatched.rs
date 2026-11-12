@@ -258,9 +258,9 @@ fn validate_observation(
         .parent
         .as_ref()
         .ok_or_else(|| eyre::eyre!("expected accepted parent sidecar is missing"))?;
-    if parent.number != command.expected_head_number
-        || parent.hash != command.expected_head_hash
-        || parent.state != "accepted"
+    if parent.number != command.expected_head_number ||
+        parent.hash != command.expected_head_hash ||
+        parent.state != "accepted"
     {
         eyre::bail!("expected parent sidecar is not the exact accepted head");
     }
@@ -269,11 +269,11 @@ fn validate_observation(
         .target
         .as_ref()
         .ok_or_else(|| eyre::eyre!("exact recovery target sidecar is missing"))?;
-    if target.number != command.block_number
-        || target.hash != command.block_hash
-        || target.parent_hash != command.expected_head_hash
-        || target.digest != command.expected_digest
-        || target.state != "dispatched"
+    if target.number != command.block_number ||
+        target.hash != command.block_hash ||
+        target.parent_hash != command.expected_head_hash ||
+        target.digest != command.expected_digest ||
+        target.state != "dispatched"
     {
         eyre::bail!("recovery target does not match the exact dispatched child expectation");
     }
@@ -288,10 +288,10 @@ fn validate_post_recovery(
     if after.target.is_some() {
         eyre::bail!("target sidecar remains after recovery");
     }
-    if after.finish_stage_block != before.finish_stage_block
-        || after.expected_head_indexed_number != before.expected_head_indexed_number
-        || after.target_indexed_number != before.target_indexed_number
-        || after.parent != before.parent
+    if after.finish_stage_block != before.finish_stage_block ||
+        after.expected_head_indexed_number != before.expected_head_indexed_number ||
+        after.target_indexed_number != before.target_indexed_number ||
+        after.parent != before.parent
     {
         eyre::bail!("canonical head, header indexes, or accepted parent changed during recovery");
     }
