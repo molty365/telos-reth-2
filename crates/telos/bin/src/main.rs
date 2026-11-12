@@ -1,7 +1,11 @@
 //! Telos-reth binary entrypoint.
 #![allow(missing_docs)]
 
+mod sidecar_recover_dispatched;
 mod sidecar_schedule;
+mod sidecar_unwind;
+mod sidecar_wipe_audit;
+mod storage_v2_wipe_rewind_preload;
 
 #[global_allocator]
 static ALLOC: reth_cli_util::allocator::Allocator = reth_cli_util::allocator::new_allocator();
@@ -31,8 +35,12 @@ use reth_node_telos::{
 };
 use reth_rpc_server_types::DefaultRpcModuleValidator;
 use reth_telos_rpc::TelosClient;
+use sidecar_recover_dispatched::TelosSidecarRecoverDispatchedCommand;
 use sidecar_schedule::TelosSidecarScheduleCommand;
+use sidecar_unwind::TelosSidecarUnwindCommand;
+use sidecar_wipe_audit::TelosSidecarWipeAuditCommand;
 use std::{borrow::Cow, io::Write};
+use storage_v2_wipe_rewind_preload::TelosStorageV2WipeRewindPreloadCommand;
 use tracing::info;
 
 const MISSING_TELOS_EXECUTION_BACKEND: &str =
@@ -48,6 +56,18 @@ enum TelosCommands {
     /// Verify a frozen Telos sidecar database and emit its gas-price schedule.
     #[command(name = "telos-sidecar-schedule")]
     SidecarSchedule(Box<TelosSidecarScheduleCommand>),
+    /// Remove one exact, unaccepted sidecar left dispatched after a deterministic Engine failure.
+    #[command(name = "telos-sidecar-recover-dispatched")]
+    SidecarRecoverDispatched(Box<TelosSidecarRecoverDispatchedCommand>),
+    /// Rewind one exact accepted sidecar tail after an offline canonical database unwind.
+    #[command(name = "telos-sidecar-unwind")]
+    SidecarUnwind(Box<TelosSidecarUnwindCommand>),
+    /// Audit accepted Telos sidecars for authenticated storage-deletion tombstones.
+    #[command(name = "telos-sidecar-wipe-audit")]
+    SidecarWipeAudit(Box<TelosSidecarWipeAuditCommand>),
+    /// Preload authenticated storage-wipe reverts before a bounded Storage V2 unwind.
+    #[command(name = "telos-storage-v2-wipe-rewind-preload")]
+    StorageV2WipeRewindPreload(Box<TelosStorageV2WipeRewindPreloadCommand>),
 }
 
 impl ExtendedCommand for TelosCommands {
@@ -55,6 +75,10 @@ impl ExtendedCommand for TelosCommands {
         match self {
             Self::BuildInfo => write_telos_build_info(std::io::stdout().lock()),
             Self::SidecarSchedule(command) => (*command).execute(runner),
+            Self::SidecarRecoverDispatched(command) => (*command).execute(runner),
+            Self::SidecarUnwind(command) => (*command).execute(runner),
+            Self::SidecarWipeAudit(command) => (*command).execute(runner),
+            Self::StorageV2WipeRewindPreload(command) => (*command).execute(runner),
         }
     }
 }
@@ -76,8 +100,8 @@ fn write_telos_build_info(mut writer: impl Write) -> eyre::Result<()> {
 fn is_broken_pipe(error: &eyre::Report) -> bool {
     error
         .downcast_ref::<std::io::Error>()
-        .is_some_and(|error| error.kind() == std::io::ErrorKind::BrokenPipe) ||
-        error
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::BrokenPipe)
+        || error
             .downcast_ref::<serde_json::Error>()
             .and_then(serde_json::Error::io_error_kind)
             .is_some_and(|kind| kind == std::io::ErrorKind::BrokenPipe)
@@ -158,8 +182,8 @@ fn main() {
     // Keep the build-info contract machine-readable even when the global log default writes to
     // stdout. All other commands initialize tracing through `CliApp::run_with_components`.
     if matches!(&cli.command, Commands::Ext(TelosCommands::BuildInfo)) {
-        if let Err(error) = write_telos_build_info(std::io::stdout().lock()) &&
-            !is_broken_pipe(&error)
+        if let Err(error) = write_telos_build_info(std::io::stdout().lock())
+            && !is_broken_pipe(&error)
         {
             eprintln!("Error: {error:?}");
             std::process::exit(1);
@@ -167,17 +191,27 @@ fn main() {
         return;
     }
 
-    // The scanner's stdout is a qualification artifact. Run it before tracing is initialized so
-    // stdout contains exactly one compact JSON record and no log lines.
-    if matches!(&cli.command, Commands::Ext(TelosCommands::SidecarSchedule(_))) {
-        let Commands::Ext(TelosCommands::SidecarSchedule(command)) = cli.command else {
-            unreachable!("command shape was checked above")
-        };
-        let result = CliRunner::try_default_runtime()
-            .map_err(eyre::Report::from)
-            .and_then(|runner| (*command).execute(runner));
-        if let Err(error) = result &&
-            !is_broken_pipe(&error)
+    // Offline command stdout is an evidence artifact. Run before tracing is initialized so stdout
+    // contains exactly one compact JSON record and no log lines.
+    if matches!(
+        &cli.command,
+        Commands::Ext(
+            TelosCommands::SidecarSchedule(_)
+                | TelosCommands::SidecarRecoverDispatched(_)
+                | TelosCommands::SidecarUnwind(_)
+                | TelosCommands::SidecarWipeAudit(_)
+                | TelosCommands::StorageV2WipeRewindPreload(_)
+        )
+    ) {
+        let result =
+            CliRunner::try_default_runtime().map_err(eyre::Report::from).and_then(|runner| {
+                let Commands::Ext(command) = cli.command else {
+                    unreachable!("command shape was checked above")
+                };
+                command.execute(runner)
+            });
+        if let Err(error) = result
+            && !is_broken_pipe(&error)
         {
             eprintln!("Error: {error:?}");
             std::process::exit(1);

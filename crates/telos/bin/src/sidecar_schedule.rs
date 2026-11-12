@@ -79,8 +79,8 @@ impl TelosSidecarScheduleCommand {
         }
 
         let requested_exclusive = self.database_access.is_exclusive();
-        if let Some(configured_exclusive) = self.env.db.exclusive &&
-            configured_exclusive != requested_exclusive
+        if let Some(configured_exclusive) = self.env.db.exclusive
+            && configured_exclusive != requested_exclusive
         {
             eyre::bail!(
                 "--db.exclusive={configured_exclusive} conflicts with --database-access {}",
@@ -195,8 +195,8 @@ fn preflight_storage_directories(
                     canonical_paths[index].display()
                 );
             }
-            if canonical_paths[index].starts_with(&canonical_paths[other]) ||
-                canonical_paths[other].starts_with(&canonical_paths[index])
+            if canonical_paths[index].starts_with(&canonical_paths[other])
+                || canonical_paths[other].starts_with(&canonical_paths[index])
             {
                 eyre::bail!(
                     "frozen storage paths must not contain one another; {} is {} and {} is {}",

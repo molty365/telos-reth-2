@@ -6,10 +6,11 @@ use reth_rpc_builder::{RethRpcModule, TransportRpcModules};
 use std::collections::BTreeSet;
 
 /// Complete authenticated API exposed to the trusted companion.
-pub const TELOS_AUTH_RPC_ALLOWLIST: [&str; 5] = [
+pub const TELOS_AUTH_RPC_ALLOWLIST: [&str; 6] = [
     "engine_exchangeCapabilities",
     "engine_forkchoiceUpdatedV1",
     "engine_newPayloadV1",
+    "engine_telosNewPayloadsV1",
     "eth_chainId",
     "eth_getBlockByNumber",
 ];
