@@ -246,6 +246,7 @@ pub fn validate_extra_fields_for_payload(
     block_hash: B256,
     parent_hash: B256,
 ) -> Result<(), ExtraFieldsError> {
+    validate_extra_fields(fields, transaction_count, gas_used)?;
     let execution = fields.execution.as_ref().ok_or(ExtraFieldsError::MissingField("execution"))?;
     if execution.version != TELOS_EXECUTION_METADATA_VERSION {
         return Err(ExtraFieldsError::UnsupportedExecutionVersion {
@@ -253,14 +254,7 @@ pub fn validate_extra_fields_for_payload(
             actual: execution.version,
         })
     }
-    validate_persisted_extra_fields_for_payload(
-        fields,
-        transaction_count,
-        gas_used,
-        execution_base_fee,
-        block_hash,
-        parent_hash,
-    )
+    validate_execution_payload_binding(execution, execution_base_fee, block_hash, parent_hash)
 }
 
 /// Validates a payload binding when reading an already accepted durable sidecar.
@@ -275,6 +269,15 @@ pub fn validate_persisted_extra_fields_for_payload(
 ) -> Result<(), ExtraFieldsError> {
     validate_extra_fields(fields, transaction_count, gas_used)?;
     let execution = fields.execution.as_ref().ok_or(ExtraFieldsError::MissingField("execution"))?;
+    validate_execution_payload_binding(execution, execution_base_fee, block_hash, parent_hash)
+}
+
+fn validate_execution_payload_binding(
+    execution: &TelosExecutionMetadataV4,
+    execution_base_fee: U256,
+    block_hash: B256,
+    parent_hash: B256,
+) -> Result<(), ExtraFieldsError> {
     if execution.block_hash != block_hash {
         return Err(ExtraFieldsError::PayloadBinding {
             kind: "block hash",
