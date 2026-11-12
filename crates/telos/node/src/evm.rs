@@ -29,7 +29,7 @@ use reth_storage_errors::any::AnyError;
 use reth_telos_rpc_engine_api::{
     compare::{finalize_authenticated_storage_wipe_reverts, reconcile_state_diffs},
     convert_receipts, payload::TelosExecutionData,
-    structs::TelosExecutionMetadataV3, validate_extra_fields_for_payload,
+    structs::TelosExecutionMetadataV4, validate_extra_fields_for_payload,
 };
 use revm::{database::State, Database};
 use std::{borrow::Cow, convert::Infallible, sync::Arc};
@@ -193,7 +193,7 @@ impl<C> TelosEvmConfig<C> {
     fn validate_payload_metadata<'a>(
         &self,
         payload: &'a TelosExecutionData,
-    ) -> Result<&'a TelosExecutionMetadataV3, TelosEvmConfigError> {
+    ) -> Result<&'a TelosExecutionMetadataV4, TelosEvmConfigError> {
         validate_extra_fields_for_payload(
             &payload.extra_fields,
             payload.inner.payload.transactions().len(),
@@ -206,7 +206,7 @@ impl<C> TelosEvmConfig<C> {
     }
 
     fn execution_base_fee(
-        execution: &TelosExecutionMetadataV3,
+        execution: &TelosExecutionMetadataV4,
     ) -> Result<u64, TelosEvmConfigError> {
         u64::try_from(execution.execution_base_fee)
             .map_err(|_| TelosScheduleError::ExecutionBaseFeeOverflow.into())
@@ -581,6 +581,7 @@ where
                 fixed_gas_price,
                 revision: self.execution_anchor.starting_revision,
                 first_new_address: None,
+                is_native_withdrawal: None,
             });
             return Ok(())
         }
@@ -869,7 +870,7 @@ mod tests {
     use reth_evm::block::BlockExecutor;
     use reth_primitives_traits::{Block as _, RecoveredBlock};
     use reth_telos_rpc_engine_api::structs::{
-        TelosEngineApiExtraFields, TelosExecutionChange, TelosExecutionMetadataV3,
+        TelosEngineApiExtraFields, TelosExecutionChange, TelosExecutionMetadataV4,
         TelosExtraFieldReceipt, TelosReceiptType, TELOS_EXECUTION_METADATA_VERSION,
     };
     use revm::{
@@ -1038,7 +1039,8 @@ mod tests {
         let extra_fields = TelosEngineApiExtraFields {
             statediffs_account: Some(Vec::new()),
             statediffs_accountstate: Some(Vec::new()),
-            execution: Some(TelosExecutionMetadataV3 {
+            execution: Some(TelosExecutionMetadataV4 {
+                native_withdrawals: Some(Vec::new()),
                 version: TELOS_EXECUTION_METADATA_VERSION,
                 block_hash,
                 parent_hash,
@@ -1247,7 +1249,8 @@ mod tests {
         let fields = TelosEngineApiExtraFields {
             statediffs_account: Some(Vec::new()),
             statediffs_accountstate: Some(Vec::new()),
-            execution: Some(TelosExecutionMetadataV3 {
+            execution: Some(TelosExecutionMetadataV4 {
+                native_withdrawals: Some(Vec::new()),
                 version: TELOS_EXECUTION_METADATA_VERSION,
                 block_hash,
                 parent_hash,

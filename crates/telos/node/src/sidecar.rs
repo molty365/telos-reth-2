@@ -15,11 +15,8 @@ use reth_db_api::{
 use reth_provider::{DBProvider, DatabaseProviderFactory};
 use reth_stages_types::StageId;
 use reth_telos_rpc_engine_api::{
-    structs::{
-        TelosEngineApiExtraFields, TelosReceiptType, MAX_EXTRA_FIELDS_BYTES,
-        TELOS_EXECUTION_METADATA_VERSION,
-    },
-    validate_extra_fields_for_payload,
+    structs::{TelosEngineApiExtraFields, TelosReceiptType, MAX_EXTRA_FIELDS_BYTES},
+    validate_persisted_extra_fields_for_payload,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -2046,7 +2043,7 @@ fn validate_envelope(envelope: &TelosExecutionSidecarEnvelope) -> Result<(), Tel
     let execution = envelope.extra_fields.execution.as_ref().ok_or_else(|| {
         TelosSidecarError::Validation("execution metadata is missing".to_string())
     })?;
-    validate_extra_fields_for_payload(
+    validate_persisted_extra_fields_for_payload(
         &envelope.extra_fields,
         transaction_count,
         envelope.gas_used,
@@ -2056,13 +2053,6 @@ fn validate_envelope(envelope: &TelosExecutionSidecarEnvelope) -> Result<(), Tel
     )
     .map_err(|error| TelosSidecarError::Validation(error.to_string()))?;
 
-    // Keep the two independently versioned protocol layers explicit in the canonical record.
-    if execution.version != TELOS_EXECUTION_METADATA_VERSION {
-        return Err(TelosSidecarError::Validation(format!(
-            "execution metadata version is {}, expected {}",
-            execution.version, TELOS_EXECUTION_METADATA_VERSION
-        )));
-    }
     Ok(())
 }
 
@@ -3867,8 +3857,8 @@ mod tests {
     use alloy_primitives::{Address, U256};
     use reth_db::{init_db, mdbx::DatabaseArguments, open_db};
     use reth_telos_rpc_engine_api::structs::{
-        TelosAccountStateTableRow, TelosAccountTableRow, TelosExecutionMetadataV3,
-        TelosExtraFieldReceipt,
+        TelosAccountStateTableRow, TelosAccountTableRow, TelosExecutionMetadataV4,
+        TelosExtraFieldReceipt, TELOS_EXECUTION_METADATA_VERSION,
     };
 
     fn chain() -> TelosChainIdentity {
@@ -3916,7 +3906,8 @@ mod tests {
             ]),
             revision_changes: None,
             gasprice_changes: None,
-            execution: Some(TelosExecutionMetadataV3 {
+            execution: Some(TelosExecutionMetadataV4 {
+                native_withdrawals: Some(Vec::new()),
                 version: TELOS_EXECUTION_METADATA_VERSION,
                 block_hash,
                 parent_hash,
@@ -5173,5 +5164,19 @@ mod tests {
             through8.finalized,
             TelosFinalizedCoverage { block_number: 8, block_hash: block8_hash }
         );
+    }
+
+    #[test]
+    fn accepted_v3_sidecar_retains_canonical_bytes_and_digest() {
+        let mut envelope = sidecar(B256::repeat_byte(1), B256::ZERO, 1).envelope().clone();
+        let metadata = envelope.extra_fields.execution.as_mut().unwrap();
+        metadata.version = 3;
+        metadata.native_withdrawals = None;
+        let old = TelosExecutionSidecar::from_envelope(envelope).unwrap();
+        let encoded = old.canonical_bytes();
+        assert!(!std::str::from_utf8(encoded).unwrap().contains("native_withdrawals"));
+        let decoded = TelosExecutionSidecar::from_canonical_bytes(encoded).unwrap();
+        assert_eq!(decoded.digest(), old.digest());
+        assert_eq!(decoded.canonical_bytes(), old.canonical_bytes());
     }
 }
